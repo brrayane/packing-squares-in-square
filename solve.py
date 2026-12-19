@@ -1,4 +1,4 @@
-"""Recherche de bonnes solutions avec AMPL : IPOPT (local) sur squares.mod, CBC (LP) sur squares_lp.mod, Couenne (global) sur squares_poly.mod."""
+"""Search for good solutions with AMPL: IPOPT (local) on squares.mod, CBC (LP) on squares_lp.mod, Couenne (global) on squares_poly.mod."""
 import re
 
 import numpy as np
@@ -6,19 +6,19 @@ from amplpy import AMPL
 
 from packing import Solution, grid_packing, is_valid, separating_directions
 
-IMPROVEMENT = 1e-6          # gain minimal sur le côté pour accepter une nouvelle solution
-NEARLY_REPAIRED = 1e-2      # chevauchement total en dessous duquel on tente de finir en strict
+IMPROVEMENT = 1e-6          # smallest side reduction needed to accept a new solution
+NEARLY_REPAIRED = 1e-2      # total overlap below which we try to finish with the strict model
 
 
-# --- Transformations simples d'une solution
+# --- Simple transformations of a solution
 
 def is_better(candidate, best):
-    """Dit si `candidate` est valide et a une boîte strictement plus petite que `best`."""
+    """Tell whether `candidate` is valid and has a strictly smaller box than `best`."""
     return is_valid(candidate) and candidate.side < best.side - IMPROVEMENT
 
 
 def random_start(n, side, rng):
-    """Renvoie n carrés placés et tournés au hasard dans une boîte de côté `side`."""
+    """Return n squares placed and rotated at random in a box of side `side`."""
     x = rng.uniform(0.5, side - 0.5, n)
     y = rng.uniform(0.5, side - 0.5, n)
     angle = rng.uniform(0, np.pi / 2, n)
@@ -26,7 +26,7 @@ def random_start(n, side, rng):
 
 
 def shake(solution, strength, rng):
-    """Renvoie la solution avec les positions et les angles perturbés d'au plus `strength`."""
+    """Return the solution with positions and angles perturbed by at most `strength`."""
     n = len(solution.x)
     x = np.array(solution.x) + rng.uniform(-strength, strength, n)
     y = np.array(solution.y) + rng.uniform(-strength, strength, n)
@@ -35,17 +35,17 @@ def shake(solution, strength, rng):
 
 
 def shrink(solution, new_side):
-    """Rapproche les centres (homothétie) pour faire entrer la solution dans une boîte de côté `new_side`."""
+    """Move the centers closer (scaling) to bring the solution into a box of side `new_side`."""
     ratio = new_side / solution.side
     x = [coordinate * ratio for coordinate in solution.x]
     y = [coordinate * ratio for coordinate in solution.y]
     return Solution(x, y, list(solution.angle), new_side)
 
 
-# --- Dialogue avec AMPL (modèle squares.mod, solveur IPOPT)
+# --- Talking to AMPL (model squares.mod, solver IPOPT)
 
 def initial_lines(x, y):
-    """Renvoie, pour chaque paire, la médiatrice des deux centres comme droite séparatrice de départ."""
+    """Return, for each pair, the perpendicular bisector of the two centers as the initial separating line."""
     phi, offset = {}, {}
     n = len(x)
     for i in range(n):
@@ -59,7 +59,7 @@ def initial_lines(x, y):
 
 
 def load_model(start):
-    """Ouvre AMPL avec squares.mod, IPOPT, l'objectif Side et `start` comme point de départ."""
+    """Open AMPL with squares.mod, IPOPT, the Side objective and `start` as starting point."""
     n = len(start.x)
     ampl = AMPL()
     ampl.read("squares.mod")
@@ -79,17 +79,17 @@ def load_model(start):
 
 
 def read_solution(ampl, n):
-    """Renvoie la solution actuellement stockée dans AMPL."""
+    """Return the solution currently stored in AMPL."""
     x = [ampl.var["x"][i + 1].value() for i in range(n)]
     y = [ampl.var["y"][i + 1].value() for i in range(n)]
     angle = [ampl.var["angle"][i + 1].value() for i in range(n)]
     return Solution(x, y, angle, ampl.var["side"].value())
 
 
-# --- Les trois usages du modèle : strict, pénalisé, réparation
+# --- The three uses of the model: strict, penalized, repair
 
 def run_ipopt(start):
-    """Optimise localement `start` avec IPOPT (modèle strict) et renvoie la solution obtenue."""
+    """Locally optimize `start` with IPOPT (strict model) and return the resulting solution."""
     ampl = load_model(start)
     ampl.solve(verbose=False)
     solution = read_solution(ampl, len(start.x))
@@ -98,22 +98,22 @@ def run_ipopt(start):
 
 
 def run_penalty(start, weights=(0.1, 1, 10, 100)):
-    """Autorise les chevauchements en les pénalisant de plus en plus, puis les interdit (modèle strict)."""
+    """Allow overlaps with an increasing penalty, then forbid them (strict model)."""
     ampl = load_model(start)
     ampl.param["max_overlap"] = 1
     for weight in weights:
         ampl.param["weight"] = weight
-        ampl.solve(verbose=False)          # repart de la solution du poids précédent
+        ampl.solve(verbose=False)          # restarts from the solution of the previous weight
     ampl.param["max_overlap"] = 0
     ampl.param["weight"] = 0
-    ampl.solve(verbose=False)              # dernier passage strict : plus aucun chevauchement
+    ampl.solve(verbose=False)              # final strict pass: no overlap left
     solution = read_solution(ampl, len(start.x))
     ampl.close()
     return solution
 
 
 def run_repair(start):
-    """Dans la boîte de `start` (côté fixé), minimise les chevauchements ; renvoie la solution et leur somme."""
+    """In the box of `start` (fixed side), minimize the overlaps; return the solution and their sum."""
     ampl = load_model(start)
     ampl.var["side"].fix(start.side)
     ampl.param["max_overlap"] = 1
@@ -125,10 +125,10 @@ def run_repair(start):
     return solution, total_overlap
 
 
-# --- Méthode 1 : départs aléatoires + secousses (basin hopping)
+# --- Method 1: random starts + shaking (basin hopping)
 
 def improve_by_shaking(solution, shakes, strength, rng):
-    """Secoue la solution puis la ré-optimise `shakes` fois, en ne gardant que les améliorations."""
+    """Shake the solution and re-optimize it `shakes` times, keeping only improvements."""
     best = solution
     for _ in range(shakes):
         candidate = run_ipopt(shake(best, strength, rng))
@@ -138,14 +138,14 @@ def improve_by_shaking(solution, shakes, strength, rng):
 
 
 def local_start(n, rng, penalty):
-    """Renvoie un premier minimum local : départ large + IPOPT, ou départ serré + pénalité (penalty=True)."""
+    """Return a first local minimum: loose start + IPOPT, or tight start + penalty (penalty=True)."""
     if penalty:
         return run_penalty(random_start(n, np.sqrt(n), rng))
     return run_ipopt(random_start(n, np.ceil(np.sqrt(n)) + 1, rng))
 
 
 def solve_n(n, starts, shakes, strength=0.3, seed=0, penalty=False):
-    """Renvoie la meilleure solution valide : plusieurs départs aléatoires, chacun amélioré par secousses."""
+    """Return the best valid solution: several random starts, each improved by shaking."""
     rng = np.random.default_rng(seed)
     best = grid_packing(n)
     for _ in range(starts):
@@ -158,18 +158,18 @@ def solve_n(n, starts, shakes, strength=0.3, seed=0, penalty=False):
     return best
 
 
-# --- Méthode 2 : rétrécir la boîte, autoriser les chevauchements, réparer (squeeze)
+# --- Method 2: shrink the box, allow overlaps, repair (squeeze)
 
 def polish(repaired, side):
-    """Finit une solution presque réparée avec IPOPT strict ; la renvoie si elle est valide et tient dans `side`, sinon None."""
-    polished = run_ipopt(repaired)         # la pénalité quadratique n'est pas exacte : on finit en strict
+    """Finish an almost repaired solution with strict IPOPT; return it if it is valid and fits in `side`, else None."""
+    polished = run_ipopt(repaired)         # the quadratic penalty is not exact: finish with the strict model
     if is_valid(polished) and polished.side <= side + IMPROVEMENT:
         return polished
     return None
 
 
 def repair(solution, attempts, strength, rng):
-    """Cherche une configuration valide dans la boîte de `solution` ; renvoie None si échec."""
+    """Look for a valid configuration in the box of `solution`; return None on failure."""
     current = solution
     least_overlapping, smallest_overlap = None, np.inf
     for _ in range(attempts):
@@ -185,7 +185,7 @@ def repair(solution, attempts, strength, rng):
 
 
 def squeeze(solution, step, rng, min_step=0.005, attempts=20, strength=0.5):
-    """Rétrécit la boîte de `step` et répare ; divise le pas par 2 quand la réparation échoue."""
+    """Shrink the box by `step` and repair; halve the step when the repair fails."""
     best = solution
     while step >= min_step:
         repaired = repair(shrink(best, best.side - step), attempts, strength, rng)
@@ -196,10 +196,10 @@ def squeeze(solution, step, rng, min_step=0.005, attempts=20, strength=0.5):
     return best
 
 
-# --- Polissage linéaire : angles et droites fixés, LP résolu par CBC (modèle squares_lp.mod)
+# --- Linear polishing: fixed angles and lines, LP solved by CBC (model squares_lp.mod)
 
 def run_lp_polish(solution):
-    """Fixe les angles et les droites séparatrices, puis minimise le côté par un LP résolu avec CBC."""
+    """Fix the angles and the directions of the separating lines, then minimize the side with an LP solved by CBC."""
     n = len(solution.x)
     ampl = AMPL()
     ampl.read("squares_lp.mod")
@@ -216,16 +216,16 @@ def run_lp_polish(solution):
     return polished
 
 
-# --- Comparaison : solveur global Couenne (modèle squares_poly.mod)
+# --- Comparison: global solver Couenne (model squares_poly.mod)
 
 def write_couenne_options(time_limit):
-    """Écrit couenne.opt, le fichier où Couenne lit sa limite de temps."""
+    """Write couenne.opt, the file where Couenne reads its time limit."""
     with open("couenne.opt", "w") as file:
         file.write(f"time_limit {time_limit}\n")
 
 
 def read_poly_solution(ampl, n):
-    """Renvoie la solution de squares_poly.mod, l'angle étant retrouvé à partir de (cos, sin) = (c, s)."""
+    """Return the solution of squares_poly.mod, recovering the angle from (cos, sin) = (c, s)."""
     x = [ampl.var["x"][i + 1].value() for i in range(n)]
     y = [ampl.var["y"][i + 1].value() for i in range(n)]
     angle = [np.arctan2(ampl.var["s"][i + 1].value(), ampl.var["c"][i + 1].value()) for i in range(n)]
@@ -233,7 +233,7 @@ def read_poly_solution(ampl, n):
 
 
 def run_couenne(n, time_limit):
-    """Résout squares_poly.mod avec Couenne ; renvoie la solution et la borne inférieure prouvée."""
+    """Solve squares_poly.mod with Couenne; return the solution and the proven lower bound."""
     write_couenne_options(time_limit)
     ampl = AMPL()
     ampl.read("squares_poly.mod")

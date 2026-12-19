@@ -1,15 +1,15 @@
-# Polissage linéaire : les angles des carrés et les directions des droites séparatrices sont FIXÉS.
-# Il ne reste que des translations : tous les coins sont linéaires en (x, y), le problème est un LP (solveur CBC).
+# Linear polishing: the angles of the squares and the directions of the separating lines are FIXED.
+# Only translations remain: all corners are linear in (x, y), so the problem is an LP (solver CBC).
 
 param n;
 set SQUARES = 1..n;
 set PAIRS = {i in SQUARES, j in SQUARES: i < j};
 set SIGNS = {-1, 1};
 
-param angle {SQUARES};                # rotation (fixée) du carré i
-param phi {PAIRS};                    # direction (fixée) de la droite qui sépare i et j
+param angle {SQUARES};                # (fixed) rotation of square i
+param phi {PAIRS};                    # (fixed) direction of the line separating i and j
 
-# Décalage du coin (a, b) par rapport au centre : constant puisque l'angle est fixé
+# Offset of corner (a, b) from the center: constant since the angle is fixed
 param shift_x {i in SQUARES, a in SIGNS, b in SIGNS} = (a * cos(angle[i]) - b * sin(angle[i])) / 2;
 param shift_y {i in SQUARES, a in SIGNS, b in SIGNS} = (a * sin(angle[i]) + b * cos(angle[i])) / 2;
 

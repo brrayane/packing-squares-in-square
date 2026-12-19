@@ -1,15 +1,15 @@
-"""Géométrie du problème : ce qu'est une solution, comment la vérifier, la sauver, la dessiner."""
+"""Geometry of the problem: what a solution is, and how to verify, save and draw it."""
 import json
 import os
 from typing import NamedTuple
 
 import numpy as np
 
-TOLERANCE = 1e-6            # dépassement et chevauchement acceptés (précision numérique)
+TOLERANCE = 1e-6            # accepted overflow and overlap (numerical precision)
 
 
 class Solution(NamedTuple):
-    """N carrés unitaires de centres (x[i], y[i]) et de rotations angle[i] (radians), dans la boîte [0, side]²."""
+    """N unit squares with centers (x[i], y[i]) and rotations angle[i] (radians), in the box [0, side]²."""
     x: list
     y: list
     angle: list
@@ -17,14 +17,14 @@ class Solution(NamedTuple):
 
 
 def square_axes(angle):
-    """Renvoie les deux directions (u, v) des côtés d'un carré tourné de `angle`."""
+    """Return the two side directions (u, v) of a square rotated by `angle`."""
     u = np.array([np.cos(angle), np.sin(angle)])
     v = np.array([-np.sin(angle), np.cos(angle)])
     return u, v
 
 
 def square_corners(x, y, angle):
-    """Renvoie les 4 coins (tableau 4x2) du carré unitaire de centre (x, y)."""
+    """Return the 4 corners (4x2 array) of the unit square centered at (x, y)."""
     u, v = square_axes(angle)
     center = np.array([x, y])
     return np.array([center + u / 2 + v / 2,
@@ -34,30 +34,30 @@ def square_corners(x, y, angle):
 
 
 def overflow(corners, side):
-    """Renvoie de combien un coin dépasse au maximum de la boîte [0, side]²."""
+    """Return how far a corner sticks out of the box [0, side]², at most."""
     return max(0.0, -corners.min(), corners.max() - side)
 
 
 def projection_overlap(corners_a, corners_b, axis):
-    """Renvoie le recouvrement des projections de deux carrés sur `axis` (< 0 : séparés)."""
+    """Return the overlap of the projections of two squares on `axis` (< 0: separated)."""
     projection_a = corners_a @ axis
     projection_b = corners_b @ axis
     return min(projection_a.max(), projection_b.max()) - max(projection_a.min(), projection_b.min())
 
 
 def penetration(corners_a, angle_a, corners_b, angle_b):
-    """Renvoie la profondeur de chevauchement de deux carrés (<= 0 : disjoints), par le théorème de l'axe séparateur."""
+    """Return the overlap depth of two squares (<= 0: disjoint), by the separating axis theorem."""
     axes = [*square_axes(angle_a), *square_axes(angle_b)]
     return min(projection_overlap(corners_a, corners_b, axis) for axis in axes)
 
 
 def separation_gap(corners_a, corners_b, axis):
-    """Renvoie l'écart le long de `axis` entre le carré a (avant) et le carré b (après) ; >= 0 si l'axe les sépare."""
+    """Return the gap along `axis` between square a (before) and square b (after); >= 0 if the axis separates them."""
     return (corners_b @ axis).min() - (corners_a @ axis).max()
 
 
 def separating_direction(corners_a, angle_a, corners_b, angle_b):
-    """Renvoie l'angle de l'axe (normale d'un côté, dans un sens ou l'autre) qui sépare le mieux a de b."""
+    """Return the angle of the axis (normal of a side, in either direction) that best separates a from b."""
     normals = [*square_axes(angle_a), *square_axes(angle_b)]
     candidates = normals + [-normal for normal in normals]
     best_axis = max(candidates, key=lambda axis: separation_gap(corners_a, corners_b, axis))
@@ -65,12 +65,12 @@ def separating_direction(corners_a, angle_a, corners_b, angle_b):
 
 
 def all_corners(solution):
-    """Renvoie la liste des coins de chaque carré de la solution."""
+    """Return the list of corners of each square of the solution."""
     return [square_corners(x, y, angle) for x, y, angle in zip(solution.x, solution.y, solution.angle)]
 
 
 def separating_directions(solution):
-    """Renvoie, pour chaque paire (i, j) numérotée comme dans AMPL, l'angle de l'axe qui sépare le mieux i de j."""
+    """Return, for each pair (i, j) numbered as in AMPL, the angle of the axis that best separates i from j."""
     corners = all_corners(solution)
     phi = {}
     for i in range(len(corners)):
@@ -80,7 +80,7 @@ def separating_directions(solution):
 
 
 def verify(solution):
-    """Mesure le dépassement et le chevauchement maximaux ; la solution est valide si les deux sont <= TOLERANCE."""
+    """Measure the largest overflow and overlap; the solution is valid if both are <= TOLERANCE."""
     corners = all_corners(solution)
     max_overflow = max(overflow(square, solution.side) for square in corners)
     max_overlap = 0.0
@@ -93,18 +93,18 @@ def verify(solution):
 
 
 def is_valid(solution):
-    """Dit si la solution passe le vérificateur."""
+    """Tell whether the solution passes the verifier."""
     return verify(solution)["ok"]
 
 
 def is_perfect_square(n):
-    """Dit si n est un carré parfait (la grille est alors optimale)."""
+    """Tell whether n is a perfect square (the grid is then optimal)."""
     k = int(round(np.sqrt(n)))
     return k * k == n
 
 
 def grid_packing(n):
-    """Renvoie la solution de base : grille k x k avec k = ceil(sqrt(n))."""
+    """Return the baseline solution: a k x k grid with k = ceil(sqrt(n))."""
     k = int(np.ceil(np.sqrt(n)))
     x = [i % k + 0.5 for i in range(n)]
     y = [i // k + 0.5 for i in range(n)]
@@ -112,7 +112,7 @@ def grid_packing(n):
 
 
 def packing_5():
-    """Renvoie la solution optimale connue pour n = 5 (un carré à 45° au centre)."""
+    """Return the known optimal solution for n = 5 (one square at 45° in the center)."""
     side = 2 + 1 / np.sqrt(2)
     low, high, middle = 0.5, side - 0.5, side / 2
     x = [low, high, low, high, middle]
@@ -122,7 +122,7 @@ def packing_5():
 
 
 def save_solution(path, solution, method, seconds):
-    """Écrit la solution, la méthode, le temps de calcul et le verdict du vérificateur dans le fichier JSON `path`."""
+    """Write the solution, the method, the computing time and the verifier's verdict to the JSON file `path`."""
     os.makedirs(os.path.dirname(path), exist_ok=True)
     result = {"n": len(solution.x), "side": float(solution.side), "method": method, "seconds": round(seconds, 1),
               "x": [float(value) for value in solution.x],
@@ -134,20 +134,20 @@ def save_solution(path, solution, method, seconds):
 
 
 def load_solution(path):
-    """Lit une solution écrite par save_solution."""
+    """Read a solution written by save_solution."""
     with open(path) as file:
         result = json.load(file)
     return Solution(result["x"], result["y"], result["angle"], result["side"])
 
 
 def is_straight(angle):
-    """Dit si un carré tourné de `angle` a ses côtés parallèles à la boîte (angle multiple de 90°, à 0.001 rad près)."""
+    """Tell whether a square rotated by `angle` has its sides parallel to the box (multiple of 90°, within 0.001 rad)."""
     remainder = angle % (np.pi / 2)
     return min(remainder, np.pi / 2 - remainder) < 1e-3
 
 
 def draw(solution, ax=None):
-    """Dessine la solution : carrés droits en bleu, carrés tournés en orange."""
+    """Draw the solution: straight squares in blue, rotated squares in orange."""
     import matplotlib.pyplot as plt
     from matplotlib.patches import Polygon
     if ax is None:

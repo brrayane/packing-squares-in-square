@@ -1,18 +1,18 @@
-"""Meilleurs côtés connus pour N = 1..100.
+"""Best known sides for N = 1..100.
 
-Source : E. Friedman, « Squares in Squares » (Erich's Packing Center), page maintenue par David Ellsworth :
+Source: E. Friedman, "Squares in Squares" (Erich's Packing Center), page maintained by David Ellsworth:
 https://kingbird.myphotos.cc/packing/squares_in_squares.html.
-La page indique que, pour tout N non listé, la grille ceil(sqrt(N)) x ceil(sqrt(N)) est le meilleur packing connu.
+The page states that, for every N not listed, the ceil(sqrt(N)) x ceil(sqrt(N)) grid is the best known packing.
 """
 import numpy as np
 
 SQRT2 = np.sqrt(2)
 SQRT7 = np.sqrt(7)
 
-# N -> côté, seulement pour les N où la page donne mieux que la grille ou une preuve d'optimalité
+# N -> side, only for the N where the page gives better than the grid or a proof of optimality
 LISTED = {
-    5: 2 + SQRT2 / 2,               # Göbel 1979, prouvé
-    10: 3 + SQRT2 / 2,              # Göbel 1979, prouvé par Stromquist 2003
+    5: 2 + SQRT2 / 2,               # Göbel 1979, proved
+    10: 3 + SQRT2 / 2,              # Göbel 1979, proved by Stromquist 2003
     11: 3.87708359002281,           # Trump 1979
     17: 4.67553009360455,           # Bidwell 1998
     18: 7 / 2 + SQRT7 / 2,          # Hämäläinen 1980
@@ -35,7 +35,7 @@ LISTED = {
     65: 5 + 5 * SQRT2 / 2,          # Göbel 1979
     66: 3 + 4 * SQRT2,              # Stenlund 1980
     67: 8 + SQRT2 / 2,              # Stenlund 1980
-    68: 8.7987961402601,            # Brendberg 2023 et améliorations jusqu'en 2026
+    68: 8.7987961402601,            # Brendberg 2023 and improvements until 2026
     69: 8.82719465572973,           # Morandi 2010 / Cantrell / Ellsworth 2026
     70: 8.88166675700900,           # DeVincentis 2014
     71: 8.94407155757031,           # Schadt / Ellsworth 2026
@@ -51,5 +51,5 @@ LISTED = {
 
 
 def record_side(n):
-    """Renvoie le meilleur côté connu pour n (la grille si la page ne liste pas mieux)."""
+    """Return the best known side for n (the grid if the page lists nothing better)."""
     return float(LISTED.get(n, np.ceil(np.sqrt(n))))

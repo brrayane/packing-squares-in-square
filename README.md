@@ -1,16 +1,16 @@
-# Packing de carrés unitaires dans un carré
+# Packing unit squares in a square
 
-Projet du cours LINMA2471 (Optimization methods, UCLouvain, automne 2026).
+Project for the course LINMA2471 (Optimization methods, UCLouvain, fall 2026).
 
-**Le problème.** Ranger $N$ carrés de côté 1, sans chevauchement et avec rotations permises, dans la plus petite boîte carrée possible, pour chaque $N$ de 1 à 100.
+**The problem.** Fit $N$ squares of side 1, without overlap and with rotations allowed, into the smallest possible square box, for each $N$ from 1 to 100.
 
-**L'approche.** Un modèle lisse et exact écrit en AMPL, un solveur local (IPOPT) relancé par de l'exploration aléatoire, et un vérificateur indépendant qui décide si une solution est valide.
+**The approach.** A smooth and exact model written in AMPL, a local solver (IPOPT) restarted by random exploration, and an independent verifier that decides whether a solution is valid.
 
-## Résultats
+## Results
 
-Mes méthodes battent la grille $\lceil\sqrt N\rceil \times \lceil\sqrt N\rceil$ pour 9 valeurs de $N$ et retrouvent l'optimum connu pour $N = 5$ et $N = 10$ :
+My methods beat the $\lceil\sqrt N\rceil \times \lceil\sqrt N\rceil$ grid for 9 values of $N$ and recover the known optimum for $N = 5$ and $N = 10$:
 
-| N | grille | mes méthodes | meilleur côté connu |
+| N | grid | my methods | best known side |
 |---|---|---|---|
 | 5 | 3 | **2.70711** | 2.70711 |
 | 10 | 4 | **3.70711** | 3.70711 |
@@ -22,88 +22,88 @@ Mes méthodes battent la grille $\lceil\sqrt N\rceil \times \lceil\sqrt N\rceil$
 | 27 | 6 | 5.87694 | 5.70711 |
 | 28 | 6 | 5.94281 | 5.82444 |
 
-Au-delà de $N = 28$, elles ne font pas mieux que la grille.
+Beyond $N = 28$, they do no better than the grid.
 
-`final_sides.csv` donne le meilleur côté valide pour chaque $N$, avec sa provenance : 66 valeurs viennent de mes méthodes et **34 sont des records publiés, importés et vérifiés, qui ne sont pas de moi** (voir [Sources](#sources)).
+`final_sides.csv` gives the best valid side for each $N$, with its origin: 66 values come from my methods and **34 are published records, imported and verified, which are not mine** (see [Sources](#sources)).
 
-## Le modèle
+## The model
 
-Deux carrés sont disjoints si et seulement si une droite les sépare. Pour chaque paire $i < j$, le solveur choisit donc lui-même une droite de direction $\varphi_{ij}$ et de position $c_{ij}$ :
+Two squares are disjoint if and only if a line separates them. For each pair $i < j$, the solver therefore chooses a line with direction $\varphi_{ij}$ and position $c_{ij}$:
 
 $$
 \begin{aligned}
 \min \quad & s \\
-\text{s.c.} \quad & 0 \le \text{coins de } i \le s \\
-& \langle \text{coins de } i,\, n_{ij} \rangle \le c_{ij} \le \langle \text{coins de } j,\, n_{ij} \rangle, \quad n_{ij} = (\cos\varphi_{ij}, \sin\varphi_{ij})
+\text{s.t.} \quad & 0 \le \text{corners of } i \le s \\
+& \langle \text{corners of } i,\, n_{ij} \rangle \le c_{ij} \le \langle \text{corners of } j,\, n_{ij} \rangle, \quad n_{ij} = (\cos\varphi_{ij}, \sin\varphi_{ij})
 \end{aligned}
 $$
 
-La formulation est exacte, lisse et sans variable binaire, avec $O(N^2)$ contraintes. Elle reste non convexe : IPOPT ne donne que des minima locaux.
+The formulation is exact, smooth and free of binary variables, with $O(N^2)$ constraints. It is still nonconvex: IPOPT only gives local minima.
 
-## Les méthodes
+## The methods
 
-1. **Secousses (basin hopping)** : partir d'un placement aléatoire, optimiser avec IPOPT, perturber, recommencer, et ne garder que les améliorations vérifiées.
-2. **Squeeze** : rétrécir la boîte, accepter les chevauchements, les réparer en minimisant $\sum o_{ij}^2$ à côté fixé, puis finir avec le modèle strict.
-3. **Pénalité L1** : autoriser les chevauchements en les faisant payer de plus en plus cher. Cette variante explore moins bien que les secousses.
-4. **Polissage linéaire** : à angles et directions de séparation fixés, le problème devient un LP, résolu par CBC. Le gain est d'environ $10^{-8}$.
-5. **Comparaison avec un solveur global** : en 60 s par $N$, Couenne ne prouve l'optimalité que pour $N = 1$.
+1. **Shaking (basin hopping)**: start from a random placement, optimize with IPOPT, perturb, repeat, and keep only verified improvements.
+2. **Squeeze**: shrink the box, accept overlaps, repair them by minimizing $\sum o_{ij}^2$ with the side fixed, then finish with the strict model.
+3. **L1 penalty**: allow overlaps at an increasing price. This variant explores less well than shaking.
+4. **Linear polishing**: with fixed angles and separating directions, the problem becomes an LP, solved by CBC. The gain is about $10^{-8}$.
+5. **Comparison with a global solver**: in 60 s per $N$, Couenne only proves optimality for $N = 1$.
 
-## Les fichiers
+## The files
 
-| Fichier | Rôle |
+| File | Role |
 |---|---|
-| `Barakate-Rayane.ipynb` | rapport : idées, code, résultats et commentaires |
-| `packing.py` | géométrie, vérificateur, sauvegarde et dessin d'une solution |
-| `solve.py` | toutes les méthodes de résolution |
-| `squares.mod` | modèle principal (IPOPT), strict ou avec chevauchements |
-| `squares_lp.mod` | modèle linéaire à angles fixés (CBC) |
-| `squares_poly.mod` | modèle polynomial et borné (Couenne) |
-| `run_all.py` | lance la méthode 1 |
-| `run_parallel.py` | lance squeeze et des graines supplémentaires en parallèle |
-| `run_couenne.py` | lance la comparaison avec Couenne |
-| `records.py` | meilleurs côtés connus |
-| `import_records.py` | importe et vérifie les records publiés |
-| `results_external/` | records importés, un fichier JSON par $N$ |
-| `results_couenne.json` | résultats de Couenne |
-| `final_sides.csv` | réponse finale pour $N = 1, \dots, 100$ |
+| `Barakate-Rayane.ipynb` | report: ideas, code, results and comments |
+| `packing.py` | geometry, verifier, saving and drawing a solution |
+| `solve.py` | all the solution methods |
+| `squares.mod` | main model (IPOPT), strict or with overlaps |
+| `squares_lp.mod` | linear model with fixed angles (CBC) |
+| `squares_poly.mod` | polynomial, bounded model (Couenne) |
+| `run_all.py` | runs method 1 |
+| `run_parallel.py` | runs squeeze and extra seeds in parallel |
+| `run_couenne.py` | runs the comparison with Couenne |
+| `records.py` | best known sides |
+| `import_records.py` | imports and verifies the published records |
+| `results_external/` | imported records, one JSON file per $N$ |
+| `results_couenne.json` | Couenne results |
+| `final_sides.csv` | final answer for $N = 1, \dots, 100$ |
 
-Les dossiers `results/`, `results_squeeze/`, `results_extra/` et `external_records/` ne sont pas versionnés. Les trois premiers sont recréés par les scripts. `external_records/` contient les records convertis en texte ; il n'est nécessaire que pour relancer `import_records.py`, dont l'en-tête explique comment l'obtenir. Le notebook lit ces dossiers : sans eux, il se consulte avec ses résultats enregistrés, mais ne se réexécute pas en entier.
+The folders `results/`, `results_squeeze/`, `results_extra/` and `external_records/` are not versioned. The first three are recreated by the scripts. `external_records/` contains the records converted to text; it is only needed to rerun `import_records.py`, whose header explains how to obtain it. The notebook reads the first three: without them, it can be read with its saved results, but not fully re-executed.
 
-## Utilisation
+## Usage
 
-Installation (Python 3) :
+Installation (Python 3):
 
 ```bash
 pip install numpy matplotlib amplpy
-python -m amplpy.modules install coin   # IPOPT, CBC et Couenne
+python -m amplpy.modules install coin   # IPOPT, CBC and Couenne
 ```
 
-Une licence AMPL peut être nécessaire pour les grands $N$, car la version de démonstration limite la taille des modèles.
+An AMPL license may be required for large $N$, since the demo version limits the size of the models.
 
-Exemple :
+Example:
 
 ```python
 from packing import draw, verify
 from solve import solve_n
 
 solution = solve_n(10, starts=2, shakes=15)
-print(verify(solution))     # côté, dépassement, chevauchement
+print(verify(solution))     # side, overflow, overlap
 draw(solution)
 ```
 
-Relancer les expériences :
+Rerunning the experiments:
 
 ```bash
-python run_all.py 1 30          # méthode 1 pour N = 1..30
-python run_parallel.py 8        # squeeze et graines, sur 8 processus (long)
-python run_couenne.py 5 60      # Couenne pour N = 1..5, 60 s chacun
+python run_all.py 1 30          # method 1 for N = 1..30
+python run_parallel.py 8        # squeeze and seeds, on 8 processes (long)
+python run_couenne.py 5 60      # Couenne for N = 1..5, 60 s each
 ```
 
 ## Sources
 
 - E. Friedman, [*Packing Unit Squares in Squares*](https://erich-friedman.github.io/papers/squares/squares.html), Electronic Journal of Combinatorics, DS7.
-- [*Squares in Squares*](https://kingbird.myphotos.cc/packing/squares_in_squares.html), page d'E. Friedman maintenue par D. Ellsworth : côtés de `records.py` et packings de `results_external/`.
-- D. Ellsworth, [`parse_svg_packing.py`](https://github.com/Davidebyzero/packing_squares_in_squares__tools) : conversion des packings publiés en coordonnées.
-- [`jcottaar/packing`](https://github.com/jcottaar/packing) et le concours Kaggle [*Santa 2025*](https://www.kaggle.com/competitions/santa-2025/discussion).
-- A. Wächter et L. T. Biegler, Mathematical Programming 106 (2006) : IPOPT.
-- D. J. Wales et J. P. K. Doye, J. Phys. Chem. A 101 (1997) : basin hopping.
+- [*Squares in Squares*](https://kingbird.myphotos.cc/packing/squares_in_squares.html), E. Friedman's page maintained by D. Ellsworth: sides in `records.py` and packings in `results_external/`.
+- D. Ellsworth, [`parse_svg_packing.py`](https://github.com/Davidebyzero/packing_squares_in_squares__tools): conversion of the published packings to coordinates.
+- [`jcottaar/packing`](https://github.com/jcottaar/packing) and the Kaggle contest [*Santa 2025*](https://www.kaggle.com/competitions/santa-2025/discussion).
+- A. Wächter and L. T. Biegler, Mathematical Programming 106 (2006): IPOPT.
+- D. J. Wales and J. P. K. Doye, J. Phys. Chem. A 101 (1997): basin hopping.
