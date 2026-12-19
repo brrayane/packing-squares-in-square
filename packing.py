@@ -95,3 +95,27 @@ def verify(solution):
 def is_valid(solution):
     """Dit si la solution passe le vérificateur."""
     return verify(solution)["ok"]
+
+
+def is_perfect_square(n):
+    """Dit si n est un carré parfait (la grille est alors optimale)."""
+    k = int(round(np.sqrt(n)))
+    return k * k == n
+
+
+def grid_packing(n):
+    """Renvoie la solution de base : grille k x k avec k = ceil(sqrt(n))."""
+    k = int(np.ceil(np.sqrt(n)))
+    x = [i % k + 0.5 for i in range(n)]
+    y = [i // k + 0.5 for i in range(n)]
+    return Solution(x, y, [0.0] * n, float(k))
+
+
+def packing_5():
+    """Renvoie la solution optimale connue pour n = 5 (un carré à 45° au centre)."""
+    side = 2 + 1 / np.sqrt(2)
+    low, high, middle = 0.5, side - 0.5, side / 2
+    x = [low, high, low, high, middle]
+    y = [low, low, high, high, middle]
+    angle = [0, 0, 0, 0, np.pi / 4]
+    return Solution(x, y, angle, side)
