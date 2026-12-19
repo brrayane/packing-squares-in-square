@@ -52,6 +52,7 @@ La formulation est exacte, lisse et sans variable binaire, avec $O(N^2)$ contrai
 
 | Fichier | Rôle |
 |---|---|
+| `Barakate-Rayane.ipynb` | rapport : idées, code, résultats et commentaires |
 | `packing.py` | géométrie, vérificateur, sauvegarde et dessin d'une solution |
 | `solve.py` | toutes les méthodes de résolution |
 | `squares.mod` | modèle principal (IPOPT), strict ou avec chevauchements |
@@ -66,7 +67,7 @@ La formulation est exacte, lisse et sans variable binaire, avec $O(N^2)$ contrai
 | `results_couenne.json` | résultats de Couenne |
 | `final_sides.csv` | réponse finale pour $N = 1, \dots, 100$ |
 
-Les dossiers `results/`, `results_squeeze/`, `results_extra/` et `external_records/` ne sont pas versionnés. Les trois premiers sont recréés par les scripts. `external_records/` contient les records convertis en texte ; il n'est nécessaire que pour relancer `import_records.py`, dont l'en-tête explique comment l'obtenir.
+Les dossiers `results/`, `results_squeeze/`, `results_extra/` et `external_records/` ne sont pas versionnés. Les trois premiers sont recréés par les scripts. `external_records/` contient les records convertis en texte ; il n'est nécessaire que pour relancer `import_records.py`, dont l'en-tête explique comment l'obtenir. Le notebook lit ces dossiers : sans eux, il se consulte avec ses résultats enregistrés, mais ne se réexécute pas en entier.
 
 ## Utilisation
 
