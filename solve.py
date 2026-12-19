@@ -95,3 +95,31 @@ def run_ipopt(start):
     solution = read_solution(ampl, len(start.x))
     ampl.close()
     return solution
+
+
+def run_penalty(start, weights=(0.1, 1, 10, 100)):
+    """Autorise les chevauchements en les pénalisant de plus en plus, puis les interdit (modèle strict)."""
+    ampl = load_model(start)
+    ampl.param["max_overlap"] = 1
+    for weight in weights:
+        ampl.param["weight"] = weight
+        ampl.solve(verbose=False)          # repart de la solution du poids précédent
+    ampl.param["max_overlap"] = 0
+    ampl.param["weight"] = 0
+    ampl.solve(verbose=False)              # dernier passage strict : plus aucun chevauchement
+    solution = read_solution(ampl, len(start.x))
+    ampl.close()
+    return solution
+
+
+def run_repair(start):
+    """Dans la boîte de `start` (côté fixé), minimise les chevauchements ; renvoie la solution et leur somme."""
+    ampl = load_model(start)
+    ampl.var["side"].fix(start.side)
+    ampl.param["max_overlap"] = 1
+    ampl.eval("objective Total_overlap;")
+    ampl.solve(verbose=False)
+    solution = read_solution(ampl, len(start.x))
+    total_overlap = ampl.get_value("sum {(i, j) in PAIRS} overlap[i, j]")
+    ampl.close()
+    return solution, total_overlap
