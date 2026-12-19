@@ -119,3 +119,22 @@ def packing_5():
     y = [low, low, high, high, middle]
     angle = [0, 0, 0, 0, np.pi / 4]
     return Solution(x, y, angle, side)
+
+
+def save_solution(path, solution, method, seconds):
+    """Écrit la solution, la méthode, le temps de calcul et le verdict du vérificateur dans le fichier JSON `path`."""
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    result = {"n": len(solution.x), "side": float(solution.side), "method": method, "seconds": round(seconds, 1),
+              "x": [float(value) for value in solution.x],
+              "y": [float(value) for value in solution.y],
+              "angle": [float(value) for value in solution.angle],
+              "check": verify(solution)}
+    with open(path, "w") as file:
+        json.dump(result, file, indent=1)
+
+
+def load_solution(path):
+    """Lit une solution écrite par save_solution."""
+    with open(path) as file:
+        result = json.load(file)
+    return Solution(result["x"], result["y"], result["angle"], result["side"])
