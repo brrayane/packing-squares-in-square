@@ -214,3 +214,33 @@ def run_lp_polish(solution):
     polished = Solution(x, y, list(solution.angle), ampl.var["side"].value())
     ampl.close()
     return polished
+
+
+# --- Comparaison : solveur global Couenne (modèle squares_poly.mod)
+
+def write_couenne_options(time_limit):
+    """Écrit couenne.opt, le fichier où Couenne lit sa limite de temps."""
+    with open("couenne.opt", "w") as file:
+        file.write(f"time_limit {time_limit}\n")
+
+
+def read_poly_solution(ampl, n):
+    """Renvoie la solution de squares_poly.mod, l'angle étant retrouvé à partir de (cos, sin) = (c, s)."""
+    x = [ampl.var["x"][i + 1].value() for i in range(n)]
+    y = [ampl.var["y"][i + 1].value() for i in range(n)]
+    angle = [np.arctan2(ampl.var["s"][i + 1].value(), ampl.var["c"][i + 1].value()) for i in range(n)]
+    return Solution(x, y, angle, ampl.var["side"].value())
+
+
+def run_couenne(n, time_limit):
+    """Résout squares_poly.mod avec Couenne ; renvoie la solution et la borne inférieure prouvée."""
+    write_couenne_options(time_limit)
+    ampl = AMPL()
+    ampl.read("squares_poly.mod")
+    ampl.param["n"] = n
+    ampl.option["solver"] = "couenne"
+    report = ampl.get_output("solve;")
+    lower_bound = float(re.search(r"Lower bound:\s+(\S+)", report).group(1))
+    solution = read_poly_solution(ampl, n)
+    ampl.close()
+    return solution, lower_bound

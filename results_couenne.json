@@ -1,0 +1,62 @@
+[
+ {
+  "n": 1,
+  "upper_bound": 1.0,
+  "lower_bound": 1.0,
+  "seconds": 0.4,
+  "valid": true,
+  "overlap": 0.0,
+  "polished_side": 0.9999999909398715,
+  "polished_valid": true
+ },
+ {
+  "n": 2,
+  "upper_bound": 1.9999825004323661,
+  "lower_bound": 1.97386,
+  "seconds": 60.4,
+  "valid": false,
+  "overlap": 1.7499567634304825e-05,
+  "polished_side": 1.9999999806703006,
+  "polished_valid": true
+ },
+ {
+  "n": 3,
+  "upper_bound": 1.9999999602194443,
+  "lower_bound": 1.1303,
+  "seconds": 60.4,
+  "valid": true,
+  "overlap": 1.989666886803576e-08,
+  "polished_side": 2.0000000162161475,
+  "polished_valid": true
+ },
+ {
+  "n": 4,
+  "upper_bound": 1.999999960404928,
+  "lower_bound": 1.0,
+  "seconds": 60.4,
+  "valid": true,
+  "overlap": 1.9881432500312712e-08,
+  "polished_side": 2.0000000540561924,
+  "polished_valid": true
+ },
+ {
+  "n": 5,
+  "upper_bound": 2.7677669047922175,
+  "lower_bound": 1.0,
+  "seconds": 60.4,
+  "valid": true,
+  "overlap": 1.995757359374295e-08,
+  "polished_side": 2.767766917404228,
+  "polished_valid": true
+ },
+ {
+  "n": 6,
+  "upper_bound": 2.9999999357242215,
+  "lower_bound": 1.0,
+  "seconds": 60.4,
+  "valid": true,
+  "overlap": 1.99727514527126e-08,
+  "polished_side": 3.000000025207611,
+  "polished_valid": true
+ }
+]
