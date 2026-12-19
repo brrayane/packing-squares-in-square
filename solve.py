@@ -123,3 +123,36 @@ def run_repair(start):
     total_overlap = ampl.get_value("sum {(i, j) in PAIRS} overlap[i, j]")
     ampl.close()
     return solution, total_overlap
+
+
+# --- Méthode 1 : départs aléatoires + secousses (basin hopping)
+
+def improve_by_shaking(solution, shakes, strength, rng):
+    """Secoue la solution puis la ré-optimise `shakes` fois, en ne gardant que les améliorations."""
+    best = solution
+    for _ in range(shakes):
+        candidate = run_ipopt(shake(best, strength, rng))
+        if is_better(candidate, best):
+            best = candidate
+    return best
+
+
+def local_start(n, rng, penalty):
+    """Renvoie un premier minimum local : départ large + IPOPT, ou départ serré + pénalité (penalty=True)."""
+    if penalty:
+        return run_penalty(random_start(n, np.sqrt(n), rng))
+    return run_ipopt(random_start(n, np.ceil(np.sqrt(n)) + 1, rng))
+
+
+def solve_n(n, starts, shakes, strength=0.3, seed=0, penalty=False):
+    """Renvoie la meilleure solution valide : plusieurs départs aléatoires, chacun amélioré par secousses."""
+    rng = np.random.default_rng(seed)
+    best = grid_packing(n)
+    for _ in range(starts):
+        solution = local_start(n, rng, penalty)
+        if not is_valid(solution):
+            continue
+        solution = improve_by_shaking(solution, shakes, strength, rng)
+        if is_better(solution, best):
+            best = solution
+    return best
