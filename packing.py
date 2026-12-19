@@ -138,3 +138,27 @@ def load_solution(path):
     with open(path) as file:
         result = json.load(file)
     return Solution(result["x"], result["y"], result["angle"], result["side"])
+
+
+def is_straight(angle):
+    """Dit si un carré tourné de `angle` a ses côtés parallèles à la boîte (angle multiple de 90°, à 0.001 rad près)."""
+    remainder = angle % (np.pi / 2)
+    return min(remainder, np.pi / 2 - remainder) < 1e-3
+
+
+def draw(solution, ax=None):
+    """Dessine la solution : carrés droits en bleu, carrés tournés en orange."""
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Polygon
+    if ax is None:
+        _, ax = plt.subplots(figsize=(4, 4))
+    for x, y, angle in zip(solution.x, solution.y, solution.angle):
+        color = "tab:blue" if is_straight(angle) else "tab:orange"
+        ax.add_patch(Polygon(square_corners(x, y, angle), facecolor=color, edgecolor="black", alpha=0.7))
+    side = solution.side
+    ax.plot([0, side, side, 0, 0], [0, 0, side, side, 0], "k-")
+    ax.set_aspect("equal")
+    ax.set_xlim(-0.1, side + 0.1)
+    ax.set_ylim(-0.1, side + 0.1)
+    ax.set_title(f"n = {len(solution.x)},  side = {side:.5f}")
+    return ax
