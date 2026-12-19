@@ -6,6 +6,10 @@ Project for the course LINMA2471 (Optimization methods, UCLouvain, fall 2026).
 
 **The approach.** A smooth and exact model written in AMPL, a local solver (IPOPT) restarted by random exploration, and an independent verifier that decides whether a solution is valid.
 
+![Squeeze on N = 11: shaken solution, shrunk box with overlaps, repaired solution](figures/squeeze.png)
+
+*The squeeze method on $N = 11$: start from a valid solution, shrink the box until squares overlap (red), then repair.*
+
 ## Results
 
 My methods beat the $\lceil\sqrt N\rceil \times \lceil\sqrt N\rceil$ grid for 9 values of $N$ and recover the known optimum for $N = 5$ and $N = 10$:
@@ -65,6 +69,7 @@ The formulation is exact, smooth and free of binary variables, with $O(N^2)$ con
 | `import_records.py` | imports and verifies the published records |
 | `results_external/` | imported records, one JSON file per $N$ |
 | `results_couenne.json` | Couenne results |
+| `figures/` | image shown in this README |
 | `final_sides.csv` | final answer for $N = 1, \dots, 100$ |
 
 The folders `results/`, `results_squeeze/`, `results_extra/` and `external_records/` are not versioned. The first three are recreated by the scripts. `external_records/` contains the records converted to text; it is only needed to rerun `import_records.py`, whose header explains how to obtain it. The notebook reads the first three: without them, it can be read with its saved results, but not fully re-executed.
