@@ -156,3 +156,41 @@ def solve_n(n, starts, shakes, strength=0.3, seed=0, penalty=False):
         if is_better(solution, best):
             best = solution
     return best
+
+
+# --- Méthode 2 : rétrécir la boîte, autoriser les chevauchements, réparer (squeeze)
+
+def polish(repaired, side):
+    """Finit une solution presque réparée avec IPOPT strict ; la renvoie si elle est valide et tient dans `side`, sinon None."""
+    polished = run_ipopt(repaired)         # la pénalité quadratique n'est pas exacte : on finit en strict
+    if is_valid(polished) and polished.side <= side + IMPROVEMENT:
+        return polished
+    return None
+
+
+def repair(solution, attempts, strength, rng):
+    """Cherche une configuration valide dans la boîte de `solution` ; renvoie None si échec."""
+    current = solution
+    least_overlapping, smallest_overlap = None, np.inf
+    for _ in range(attempts):
+        repaired, total_overlap = run_repair(current)
+        if total_overlap < smallest_overlap:
+            least_overlapping, smallest_overlap = repaired, total_overlap
+        if total_overlap < NEARLY_REPAIRED:
+            polished = polish(repaired, solution.side)
+            if polished is not None:
+                return polished
+        current = shake(least_overlapping, strength, rng)
+    return None
+
+
+def squeeze(solution, step, rng, min_step=0.005, attempts=20, strength=0.5):
+    """Rétrécit la boîte de `step` et répare ; divise le pas par 2 quand la réparation échoue."""
+    best = solution
+    while step >= min_step:
+        repaired = repair(shrink(best, best.side - step), attempts, strength, rng)
+        if repaired is None:
+            step /= 2
+        else:
+            best = repaired
+    return best
