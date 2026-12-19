@@ -194,3 +194,23 @@ def squeeze(solution, step, rng, min_step=0.005, attempts=20, strength=0.5):
         else:
             best = repaired
     return best
+
+
+# --- Polissage linéaire : angles et droites fixés, LP résolu par CBC (modèle squares_lp.mod)
+
+def run_lp_polish(solution):
+    """Fixe les angles et les droites séparatrices, puis minimise le côté par un LP résolu avec CBC."""
+    n = len(solution.x)
+    ampl = AMPL()
+    ampl.read("squares_lp.mod")
+    ampl.param["n"] = n
+    ampl.param["angle"] = {i + 1: solution.angle[i] for i in range(n)}
+    if n > 1:
+        ampl.param["phi"] = separating_directions(solution)
+    ampl.option["solver"] = "cbc"
+    ampl.solve(verbose=False)
+    x = [ampl.var["x"][i + 1].value() for i in range(n)]
+    y = [ampl.var["y"][i + 1].value() for i in range(n)]
+    polished = Solution(x, y, list(solution.angle), ampl.var["side"].value())
+    ampl.close()
+    return polished
