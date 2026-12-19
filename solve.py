@@ -40,3 +40,58 @@ def shrink(solution, new_side):
     x = [coordinate * ratio for coordinate in solution.x]
     y = [coordinate * ratio for coordinate in solution.y]
     return Solution(x, y, list(solution.angle), new_side)
+
+
+# --- Dialogue avec AMPL (modèle squares.mod, solveur IPOPT)
+
+def initial_lines(x, y):
+    """Renvoie, pour chaque paire, la médiatrice des deux centres comme droite séparatrice de départ."""
+    phi, offset = {}, {}
+    n = len(x)
+    for i in range(n):
+        for j in range(i + 1, n):
+            direction = np.arctan2(y[j] - y[i], x[j] - x[i])
+            middle_x = (x[i] + x[j]) / 2
+            middle_y = (y[i] + y[j]) / 2
+            phi[i + 1, j + 1] = direction
+            offset[i + 1, j + 1] = middle_x * np.cos(direction) + middle_y * np.sin(direction)
+    return phi, offset
+
+
+def load_model(start):
+    """Ouvre AMPL avec squares.mod, IPOPT, l'objectif Side et `start` comme point de départ."""
+    n = len(start.x)
+    ampl = AMPL()
+    ampl.read("squares.mod")
+    ampl.param["n"] = n
+    ampl.option["solver"] = "ipopt"
+    ampl.option["ipopt_options"] = "max_iter=500"
+    ampl.eval("objective Side;")           
+
+    phi, offset = initial_lines(start.x, start.y)
+    ampl.var["side"].set_value(start.side)
+    ampl.var["x"].set_values({i + 1: start.x[i] for i in range(n)})
+    ampl.var["y"].set_values({i + 1: start.y[i] for i in range(n)})
+    ampl.var["angle"].set_values({i + 1: start.angle[i] for i in range(n)})
+    ampl.var["phi"].set_values(phi)
+    ampl.var["offset"].set_values(offset)
+    return ampl
+
+
+def read_solution(ampl, n):
+    """Renvoie la solution actuellement stockée dans AMPL."""
+    x = [ampl.var["x"][i + 1].value() for i in range(n)]
+    y = [ampl.var["y"][i + 1].value() for i in range(n)]
+    angle = [ampl.var["angle"][i + 1].value() for i in range(n)]
+    return Solution(x, y, angle, ampl.var["side"].value())
+
+
+# --- Les trois usages du modèle : strict, pénalisé, réparation
+
+def run_ipopt(start):
+    """Optimise localement `start` avec IPOPT (modèle strict) et renvoie la solution obtenue."""
+    ampl = load_model(start)
+    ampl.solve(verbose=False)
+    solution = read_solution(ampl, len(start.x))
+    ampl.close()
+    return solution
